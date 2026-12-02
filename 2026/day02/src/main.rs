@@ -44,13 +44,11 @@ fn part2(input: &[u8]) -> i64 {
     // char, cursor after moving
     let mut input = input.to_vec();
 
-    while !input.is_empty() {
-        input.sort_unstable_by_key(|c| {
-            let mut cursor = cursor;
-            distance_to_next(&mut cursor, *c)
-        });
-
-        let next = input.pop().unwrap();
+    while let Some((i, next)) = input.iter().copied().enumerate().max_by_key(|(_, c)| {
+        let mut cursor = cursor;
+        distance_to_next(&mut cursor, *c)
+    }) {
+        input.swap_remove(i);
         total += distance_to_next(&mut cursor, next);
     }
 
