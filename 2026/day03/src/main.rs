@@ -19,18 +19,22 @@ fn part1(input: &Input) -> i32 {
 
     for (y, row) in input.rows().enumerate() {
         for (x, _) in row.iter().enumerate().filter(|(_, c)| **c == b'#') {
-            let to = (input.height - y).min(input.width - x);
-            for d in 1..to {
-                if input.get(x + d, y) == &b'#'
-                    && input.get(x, y + d) == &b'#'
-                    && input.get(x + d, y + d) == &b'#'
-                {
-                    total += 1;
-                }
-            }
+            total += count_squares_at_pos(input, IVec2::new(x as i32, y as i32), 0);
         }
     }
 
+    total
+}
+
+fn count_squares_at_pos(input: &Input, pos: IVec2, max_y: i32) -> i32 {
+    let mut total = 0;
+    for dx in 1..(input.width as i32 - pos.x) {
+        for dy in 0..=max_y {
+            if is_square(pos, IVec2::new(dx, -dy), input) {
+                total += 1;
+            }
+        }
+    }
     total
 }
 
@@ -58,17 +62,7 @@ fn part2(input: &Input) -> i32 {
 
     for (y, row) in input.rows().enumerate() {
         for (x, _) in row.iter().enumerate().filter(|(_, c)| **c == b'#') {
-            for dx in 1..(input.width - x) {
-                for dy in 0..y {
-                    if is_square(
-                        IVec2::new(x as i32, y as i32),
-                        IVec2::new(dx as i32, -(dy as i32)),
-                        input,
-                    ) {
-                        total += 1;
-                    }
-                }
-            }
+            total += count_squares_at_pos(input, IVec2::new(x as i32, y as i32), y as i32);
         }
     }
 
