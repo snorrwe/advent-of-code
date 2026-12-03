@@ -280,7 +280,7 @@ impl Grid<u8> {
     pub fn from_ascii_lines(lines: &str) -> anyhow::Result<Self> {
         let width = lines
             .lines()
-            .next()
+            .find(|l| !l.is_empty())
             .map(|l| l.len())
             .context("No lines found")?;
         let data = lines
