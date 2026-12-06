@@ -2,10 +2,11 @@ use std::collections::HashSet;
 
 use itertools::Itertools as _;
 use regex::Regex;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 type Input = Vec<Command>;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Command {
     Digit(i8),
     Div(i8),
@@ -13,6 +14,37 @@ enum Command {
     Replace { src: i8, dst: i8 },
     Oct,
     Bksp,
+}
+
+impl Command {
+    pub fn apply(self, mut num: i32) -> i32 {
+        match self {
+            Command::Digit(i) => {
+                num *= 10;
+                num += i as i32;
+            }
+            Command::Div(i) => {
+                num /= i as i32;
+            }
+            Command::Mul(i) => {
+                num *= i as i32;
+            }
+            Command::Replace { src, dst } => {
+                // FIXME: there must be a better way than the string cast
+                let mut t = num.to_string();
+                t = t.replace(src.to_string().as_str(), dst.to_string().as_str());
+                num = t.parse().unwrap();
+            }
+            Command::Oct => {
+                let t = format!("{num:o}");
+                num = t.parse().unwrap();
+            }
+            Command::Bksp => {
+                num /= 10;
+            }
+        }
+        num
+    }
 }
 
 fn parse(input: &'_ str) -> Input {
@@ -58,31 +90,7 @@ fn main() {
 fn press_buttons(btns: &[Command], out: &mut HashSet<i32>) {
     let mut num = 0;
     for b in btns.iter().copied() {
-        match b {
-            Command::Digit(i) => {
-                num *= 10;
-                num += i as i32;
-            }
-            Command::Div(i) => {
-                num /= i as i32;
-            }
-            Command::Mul(i) => {
-                num *= i as i32;
-            }
-            Command::Replace { src, dst } => {
-                // FIXME: there must be a better way than the string cast
-                let mut t = num.to_string();
-                t = t.replace(src.to_string().as_str(), dst.to_string().as_str());
-                num = t.parse().unwrap();
-            }
-            Command::Oct => {
-                let t = format!("{num:o}");
-                num = t.parse().unwrap();
-            }
-            Command::Bksp => {
-                num /= 10;
-            }
-        }
+        num = b.apply(num);
     }
     out.insert(num);
 }
@@ -115,8 +123,83 @@ fn part1(input: &Input) -> i32 {
     possible.into_iter().sum()
 }
 
+fn apply_command_v2(mut num: i32, b: Command) -> Option<i32> {
+    match b {
+        Command::Digit(i) => {
+            num *= 10;
+            num += i as i32;
+        }
+        Command::Div(i) => {
+            num /= i as i32;
+        }
+        Command::Mul(i) => {
+            num *= i as i32;
+        }
+        Command::Replace { src, dst } => {
+            // FIXME: there must be a better way than the string cast
+            let mut t = num.to_string();
+            t = t.replace(src.to_string().as_str(), dst.to_string().as_str());
+            num = t.parse().unwrap();
+        }
+        Command::Oct => {
+            let t = format!("{num:o}");
+            num = t.parse().unwrap();
+        }
+        Command::Bksp => {
+            num /= 10;
+        }
+    }
+    debug_assert!(num >= 0);
+    (num < 10000).then_some(num)
+}
+
+/// can this number be produced with these commands?
+fn halts(
+    btns: &[Command],
+    target: i32,
+    state: i32,
+    memo: &mut FxHashMap<i32, bool>,
+    visited: &mut FxHashSet<(i32, Command)>,
+) -> bool {
+    memo.insert(state, true);
+    if target == state {
+        return true;
+    }
+
+    for cmd in btns {
+        if !visited.insert((state, *cmd)) {
+            continue;
+        }
+        let Some(n) = apply_command_v2(state, *cmd) else {
+            continue;
+        };
+        if n == state {
+            // the button press is a noop
+            continue;
+        }
+        let h = halts(btns, target, n, memo, visited);
+        memo.insert(target, h);
+        if h {
+            return true;
+        }
+    }
+
+    memo.insert(target, false);
+    false
+}
+
 fn part2(input: &Input) -> i32 {
-    todo!()
+    let mut sum = 0;
+    let mut memo = FxHashMap::default();
+    let mut visited = FxHashSet::default();
+    for k in (1..10000).rev() {
+        visited.clear();
+        if memo.contains_key(&k) || halts(input, k, 0, &mut memo, &mut visited) {
+            sum += k;
+        }
+    }
+
+    sum
 }
 
 #[cfg(test)]
@@ -138,6 +221,6 @@ mod tests {
         let inp = parse(INPUT);
         let res = part2(&inp);
 
-        assert_eq!(res, 42);
+        assert_eq!(res, 35332647);
     }
 }
