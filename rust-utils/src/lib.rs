@@ -45,6 +45,16 @@ impl IVec2 {
         ]
     }
 
+    /// Orthogonal neighbours of pos
+    pub fn ortho_neighbours(self) -> [IVec2; 4] {
+        [
+            self + IVec2::new(0, -1),
+            self + IVec2::new(-1, 0),
+            self + IVec2::new(1, 0),
+            self + IVec2::new(0, 1),
+        ]
+    }
+
     /// not really normalized, but reduces all dims to `[-1‥1]`
     pub fn as_direction(self) -> Self {
         let x = if self.x != 0 {

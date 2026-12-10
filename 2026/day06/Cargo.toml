@@ -8,3 +8,4 @@ edition = "2024"
 [dependencies]
 arrayvec = "0.7.9"
 rustc-hash = "2.1.4"
+utils = { version = "0.1.0", path = "../../rust-utils" }

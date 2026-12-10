@@ -1,5 +1,6 @@
 use arrayvec::ArrayVec;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
+use utils::{Grid, IVec2};
 
 type Input = FxHashMap<i32, ArrayVec<i32, 4>>;
 
@@ -33,6 +34,29 @@ fn main() {
     println!("{}", part2(&input));
 }
 
+fn unfold(graph: &Input, grid: &mut Grid<i32>, current: i32, current_pos: IVec2) -> bool {
+    let mut todo = graph[&current].clone();
+
+    let neighbours: ArrayVec<_, 4> = current_pos
+        .ortho_neighbours()
+        .into_iter()
+        .filter(|x| grid.contains_point(*x))
+        .map(|x| grid[x])
+        .collect();
+
+    let empty_neighbours: ArrayVec<_, 4> = current_pos
+        .ortho_neighbours()
+        .into_iter()
+        .filter(|x| grid.contains_point(*x) && grid[*x] == -1)
+        .collect();
+
+    todo.retain(|x| !neighbours.contains(x));
+
+    if empty_neighbours.len() < todo.len() {
+        return false;
+    }
+}
+
 fn part1(input: &Input) -> i32 {
     let corners: ArrayVec<_, 4> = input
         .iter()
@@ -41,6 +65,11 @@ fn part1(input: &Input) -> i32 {
         .collect();
 
     assert_eq!(corners.len(), 4);
+
+    let mut grid = Grid::new(41, 41);
+    grid.fill(-1i32);
+
+    grid.insert(0, 0, corners[0]);
 
     todo!()
 }
